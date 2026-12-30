@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Relax Clock Dreamer — a calm, offline multi-timezone ambient clock and OLED-friendly Android screensaver.">
+<meta name="theme-color" content="#09090d">
+<title>Relax Clock Dreamer — Ambient Multi-Timezone Screensaver</title>
+<link rel="icon" href="app-icon.png">
+<style>
+  :root {
+    --bg: #09090d;
+    --surface: #121218;
+    --card: rgba(24, 24, 32, .85);
+    --line: rgba(255, 255, 255, .09);
+    --text: #f2f3f7;
+    --muted: #a0a3b2;
+    --green: #00e676;
+    --blue: #2979ff;
+    --orange: #ff5722;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; display: block; }
+  .wrap { width: min(1100px, calc(100% - 40px)); margin: 0 auto; }
+
+  header.nav {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(9, 9, 13, .88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+  .nav img { width: 36px; height: 36px; border-radius: 9px; }
+  .nav .brand { font-weight: 650; letter-spacing: .01em; color: var(--text); white-space: nowrap; }
+  .nav-links { margin-left: auto; display: flex; gap: 22px; flex-wrap: wrap; }
+  .nav-links a { color: var(--muted); font-size: .92rem; }
+  .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+  .hero { padding: 72px 0 36px; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+  .badge {
+    font-size: .76rem; letter-spacing: .06em; text-transform: uppercase;
+    padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+  }
+  .badge::before { content: "•"; color: var(--green); margin-right: 7px; }
+  h1 {
+    margin: 0 0 18px;
+    font-size: clamp(2.2rem, 5.5vw, 3.7rem);
+    line-height: 1.1; font-weight: 650; letter-spacing: -.03em;
+  }
+  h1 span {
+    background: linear-gradient(90deg, var(--green), var(--blue));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lead { max-width: 660px; font-size: 1.12rem; color: var(--muted); margin: 0 0 28px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 20px; border-radius: 12px; font-weight: 600; font-size: .94rem;
+    border: 1px solid var(--line); color: var(--text); background: var(--surface);
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .btn:hover { text-decoration: none; border-color: rgba(255,255,255,.22); transform: translateY(-1px); }
+  .btn.primary { background: var(--green); color: #05140c; border-color: var(--green); }
+  .btn.primary:hover { background: #2bf08c; }
+
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  section h2 {
+    margin: 0 0 10px; font-size: clamp(1.5rem, 3vw, 2.1rem);
+    font-weight: 650; letter-spacing: -.02em;
+  }
+  .section-note { color: var(--muted); margin: 0 0 26px; max-width: 680px; }
+
+  /* Live screensaver demo */
+  .demo-shell {
+    border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+    background: #050508; box-shadow: 0 24px 70px rgba(0,0,0,.5);
+  }
+  .stage {
+    position: relative; height: clamp(340px, 50vw, 480px);
+    background: #000; overflow: hidden; user-select: none;
+  }
+  .stage .clock {
+    position: absolute; left: 50%; top: 50%;
+    width: min(250px, 78%);
+    padding: 18px 22px; border-radius: 24px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.06);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    text-align: center; will-change: transform;
+  }
+  .clock .label {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: .72rem; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .clock .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .clock .time {
+    margin: 6px 0 3px; font-size: clamp(1.55rem, 3.4vw, 2.1rem);
+    font-weight: 300; letter-spacing: .01em; font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+  .clock .meta { font-size: .74rem; color: #c7c9d4; line-height: 1.35; }
+  .stage .dim {
+    position: absolute; inset: 0; background: #000; pointer-events: none;
+    opacity: .35; transition: opacity .2s ease;
+  }
+  .stage .hint {
+    position: absolute; right: 12px; bottom: 10px; z-index: 2;
+    font-size: .72rem; color: rgba(255,255,255,.45); letter-spacing: .03em;
+  }
+  .controls {
+    display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap;
+    padding: 14px 18px; background: #101016; border-top: 1px solid var(--line);
+  }
+  .controls button, .controls label.toggle {
+    font: inherit; font-size: .86rem; color: var(--text);
+    background: #1c1c26; border: 1px solid var(--line);
+    border-radius: 9px; padding: 7px 12px; cursor: pointer;
+  }
+  .controls button:hover, .controls label.toggle:hover { border-color: rgba(255,255,255,.25); }
+  .controls button[aria-pressed="true"], .controls label.toggle:has(input:checked) {
+    border-color: rgba(0,230,118,.55); color: var(--green);
+  }
+  .controls label.toggle input { accent-color: var(--green); margin-right: 6px; vertical-align: -1px; }
+  .controls .brightness { display: flex; align-items: center; gap: 9px; margin-left: auto; color: var(--muted); font-size: .86rem; }
+  .controls input[type="range"] { accent-color: var(--green); width: 130px; }
+
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .feature {
+    padding: 22px; border-radius: 16px; background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .feature .num { font-size: .76rem; font-weight: 700; letter-spacing: .12em; color: var(--green); }
+  .feature h3 { margin: 8px 0 6px; font-size: 1.03rem; font-weight: 620; }
+  .feature p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  .shot {
+    padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    background: var(--surface); color: inherit; cursor: zoom-in; text-align: left;
+    font: inherit; transition: transform .15s ease, border-color .15s ease;
+  }
+  .shot:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.25); }
+  .shot img { width: 100%; aspect-ratio: 9 / 19; object-fit: cover; object-position: top; }
+  .shot figcaption { padding: 11px 14px; font-size: .88rem; color: var(--muted); }
+
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; counter-reset: step; }
+  .step {
+    counter-increment: step; padding: 20px 22px; border-radius: 16px;
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .step::before {
+    content: counter(step); display: inline-grid; place-items: center;
+    width: 28px; height: 28px; border-radius: 50%; margin-bottom: 10px;
+    background: rgba(0,230,118,.14); color: var(--green); font-weight: 700; font-size: .85rem;
+  }
+  .step p { margin: 0; color: var(--muted); font-size: .94rem; }
+
+  .privacy-note {
+    display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
+    padding: 24px 26px; border-radius: 16px; background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .privacy-note p { margin: 0; color: var(--muted); flex: 1 1 320px; }
+
+  footer { border-top: 1px solid var(--line); padding: 34px 0 46px; color: var(--muted); font-size: .9rem; }
+  .footer-inner { display: flex; gap: 12px 24px; flex-wrap: wrap; align-items: center; }
+  .footer-inner .spacer { flex: 1; }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--green); }
+
+  dialog {
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px;
+    background: #101016; color: var(--text); max-width: min(92vw, 460px);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.85); }
+  dialog .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  dialog .bar span { font-size: .9rem; color: var(--muted); }
+  dialog .bar button { background: #1c1c26; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+  dialog img { max-height: 76vh; margin: 0 auto; border-radius: 10px; }
+  @media (max-width: 640px) {
+    .nav-links { display: none; }
+    .hero { padding-top: 46px; }
+    .controls .brightness { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <img src="app-icon.png" alt="Relax Clock Dreamer app icon">
+    <span class="brand">Relax Clock Dreamer</span>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#demo">Live Demo</a>
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#setup">Setup</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div class="badges">
+      <span class="badge">Offline only</span>
+      <span class="badge">No ads or tracking</span>
+      <span class="badge">OLED-friendly</span>
+      <span class="badge">Android screensaver</span>
+    </div>
+    <h1>Calm world clocks for <span>quiet nights.</span></h1>
+    <p class="lead">Ambient multi-timezone night clock and OLED-friendly Android screensaver. Turn your phone or tablet into a serene bedside clock with gentle drift to help prevent screen burn-in.</p>
+    <div class="actions">
+      <a class="btn primary" href="#demo">Try the live demo</a>
+      <a class="btn" href="https://play.google.com/store/apps/details?id=io.vpv.relaxclockdreamer" rel="noopener noreferrer">Get it on Google Play</a>
+    </div>
+  </div>
+
+  <section id="demo" class="wrap" style="border-top:none;padding-top:16px">
+    <h2>Live screensaver demo</h2>
+    <p class="section-note">A browser recreation of the app's <code>DreamService</code>: live world clocks drift slowly across a dark canvas, bouncing off the edges and each other without overlapping. Use the controls to test the same display options you get in the app.</p>
+    <div class="demo-shell">
+      <div class="stage" id="stage" aria-label="Animated preview of the Relax Clock Dreamer screensaver">
+        <div class="dim" id="dim"></div>
+        <div class="hint">Tap controls below to customize</div>
+      </div>
+      <div class="controls">
+        <button type="button" id="playBtn" aria-pressed="true">Pause drift</button>
+        <button type="button" id="formatBtn" aria-pressed="false">24-hour</button>
+        <label class="toggle"><input type="checkbox" id="seconds" checked>Seconds</label>
+        <label class="toggle"><input type="checkbox" id="date" checked>Date</label>
+        <label class="brightness" for="brightness">Brightness
+          <input type="range" id="brightness" min="15" max="100" value="65">
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Everything you need, nothing you don't</h2>
+      <p class="section-note">Designed to sit quietly on a nightstand — readable at a glance, gentle on OLED displays, and completely private.</p>
+      <div class="features">
+        <div class="feature"><div class="num">01</div><h3>Multi-Timezone World Clocks</h3><p>Add or remove multiple cities and timezones from one screen — no jumping between menus.</p></div>
+        <div class="feature"><div class="num">02</div><h3>Custom Per-Clock Colors</h3><p>Pick an accent color for each timezone card right from the home screen so you can recognize regions at a glance.</p></div>
+        <div class="feature"><div class="num">03</div><h3>OLED Burn-In Protection</h3><p>Clocks gently drift inside non-overlapping grid cells during the screensaver to reduce static-pixel burn-in.</p></div>
+        <div class="feature"><div class="num">04</div><h3>Ambient Dimming &amp; Night Comfort</h3><p>Choose automatic dimming via the ambient light sensor or set a comfortable manual brightness level.</p></div>
+        <div class="feature"><div class="num">05</div><h3>Flexible Time Format</h3><p>Switch between 12-hour and 24-hour formats, show seconds, and choose whether to display the date.</p></div>
+        <div class="feature"><div class="num">06</div><h3>Built-In Preview</h3><p>Test your exact screensaver layout in full screen immediately before setting it as your system screensaver.</p></div>
+        <div class="feature"><div class="num">07</div><h3>Native Android Screensaver</h3><p>Works directly with Android's Screen saver settings (DreamService), including quick access back to app settings from the gear icon.</p></div>
+        <div class="feature"><div class="num">08</div><h3>Private &amp; Offline</h3><p>Zero ads, zero tracking, zero internet permission, and all preferences stay locally on your device.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <div class="wrap">
+      <h2>Screenshots</h2>
+      <p class="section-note">Select any screenshot to view it full size.</p>
+      <div class="shots" id="shots">
+        <figure class="shot" data-caption="Home — multi-timezone clocks"><img src="screenshots/01_home_timezones.png" alt="Home screen with multiple world clocks" loading="lazy"><figcaption>01 · Home &amp; timezones</figcaption></figure>
+        <figure class="shot" data-caption="Per-clock color picker"><img src="screenshots/02_color_picker.png" alt="Per-clock accent color picker" loading="lazy"><figcaption>02 · Color picker</figcaption></figure>
+        <figure class="shot" data-caption="Appearance settings"><img src="screenshots/03_appearance_settings.png" alt="Appearance and brightness settings" loading="lazy"><figcaption>03 · Appearance settings</figcaption></figure>
+        <figure class="shot" data-caption="Full-screen screensaver preview"><img src="screenshots/04_screensaver_preview.png" alt="Full-screen screensaver preview" loading="lazy"><figcaption>04 · Screensaver preview</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="wrap">
+      <h2>How to enable the system screensaver</h2>
+      <p class="section-note">Relax Clock Dreamer integrates with Android's built-in screen saver settings.</p>
+      <div class="steps">
+        <div class="step"><p>Open <strong>Relax Clock Dreamer</strong> and tap <strong>System Screensaver</strong> (or open Android <strong>Settings → Display → Screen saver</strong>).</p></div>
+        <div class="step"><p>Under <strong>Current screen saver</strong>, select <strong>Relax Clock Dreamer</strong>.</p></div>
+        <div class="step"><p>Choose when to start — for example, while charging or docked — and enjoy the calm drift.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <h2>Privacy first</h2>
+      <div class="privacy-note">
+        <p>No account or login, no analytics, no ads, no third-party tracking SDKs, and no internet permission. Your configured timezones, colors, time format, and brightness settings are stored strictly on your device and removed when you uninstall the app.</p>
+        <a class="btn" href="privacy_policy.html">Read the Privacy Policy</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>Relax Clock Dreamer · <code>io.vpv.relaxclockdreamer</code></span>
+    <span class="spacer"></span>
+    <a href="privacy_policy.html">Privacy Policy</a>
+    <a href="mailto:contact@vpv.io">contact@vpv.io</a>
+  </div>
+</footer>
+
+<dialog id="lightbox" aria-label="Screenshot viewer">
+  <div class="bar"><span id="lightboxCaption"></span><button type="button" id="closeBox">Close</button></div>
+  <img id="lightboxImg" alt="">
+</dialog>
+
+<script>
+(() => {
+  const CLOCKS = [
+    { id: 'America/New_York', name: 'New York', region: 'America', color: '#00E676' },
+    { id: 'Europe/London',    name: 'London',   region: 'Europe',  color: '#2979FF' },
+    { id: 'Asia/Tokyo',       name: 'Tokyo',    region: 'Asia',    color: '#FF5722' }
+  ];
+  const EDGE = 12;
+  const stage = document.getElementById('stage');
+  const dim = document.getElementById('dim');
+  const playBtn = document.getElementById('playBtn');
+  const formatBtn = document.getElementById('formatBtn');
+  const secondsEl = document.getElementById('seconds');
+  const dateEl = document.getElementById('date');
+  const brightnessEl = document.getElementById('brightness');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let is24 = false, playing = !reducedMotion, lastSecond = -1;
+  playBtn.setAttribute('aria-pressed', String(playing));
+  playBtn.textContent = playing ? 'Pause drift' : 'Play drift';
+
+  // Deterministic seed mirroring Kotlin's Random(timezone.id.hashCode()).
+  let seed = 0;
+  for (const ch of 'relaxclockdreamer') seed = (Math.imul(31, seed) + ch.charCodeAt(0)) | 0;
+  function rand() {
+    seed = (Math.imul(1664525, seed) + 1013904223) | 0;
+    return (seed >>> 0) / 4294967296;
+  }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  const cards = CLOCKS.map((tz, i) => {
+    const el = document.createElement('div');
+    el.className = 'clock';
+    el.innerHTML =
+      '<div class="label"><span class="dot" style="background:' + tz.color + '"></span>' +
+      '<span style="color:' + tz.color + '">' + tz.name + '</span></div>' +
+      '<div class="time"></div><div class="meta"></div>';
+    stage.insertBefore(el, dim);
+    const angle = rand() * Math.PI * 2;
+    const speed = 12 + rand() * 10;
+    return {
+      tz, el,
+      timeEl: el.querySelector('.time'),
+      metaEl: el.querySelector('.meta'),
+      x: 0, y: 0, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      w: 250, h: 140,
+      // Spread initial positions across the canvas so all three are visible immediately.
+      startX: (i - 1) * 0.45, startY: (i % 2 ? 0.28 : -0.28)
+    };
+  });
+
+  function measure() {
+    const rect = stage.getBoundingClientRect();
+    for (const c of cards) {
+      c.w = c.el.offsetWidth;
+      c.h = c.el.offsetHeight;
+    }
+    const boundX = Math.max(0, (rect.width - cards[0].w) / 2 - EDGE);
+    const boundY = Math.max(0, (rect.height - cards[0].h) / 2 - EDGE);
+    return { boundX, boundY };
+  }
+  let bounds = measure();
+  cards.forEach((c, i) => {
+    c.x = c.startX * bounds.boundX;
+    c.y = c.startY * bounds.boundY;
+  });
+  window.addEventListener('resize', () => {
+    bounds = measure();
+    for (const c of cards) {
+      c.x = clamp(c.x, -bounds.boundX, bounds.boundX);
+      c.y = clamp(c.y, -bounds.boundY, bounds.boundY);
+    }
+  });
+
+  // Mirrors stepCardMotions() in CardMotion.kt: reflect at edges, then separate overlaps.
+  function step(dt) {
+    const { boundX, boundY } = bounds;
+    for (const c of cards) {
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      if (c.x > boundX) { c.x = boundX - (c.x - boundX); c.vx = -Math.abs(c.vx); }
+      else if (c.x < -boundX) { c.x = -boundX + (-boundX - c.x); c.vx = Math.abs(c.vx); }
+      if (c.y > boundY) { c.y = boundY - (c.y - boundY); c.vy = -Math.abs(c.vy); }
+      else if (c.y < -boundY) { c.y = -boundY + (-boundY - c.y); c.vy = Math.abs(c.vy); }
+      c.x = clamp(c.x, -boundX, boundX);
+      c.y = clamp(c.y, -boundY, boundY);
+    }
+    for (let i = 0; i < cards.length; i++) {
+      for (let j = i + 1; j < cards.length; j++) {
+        const a = cards[i], b = cards[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const overlapX = (a.w + b.w) / 2 - Math.abs(dx);
+        const overlapY = (a.h + b.h) / 2 - Math.abs(dy);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        if (overlapX < overlapY) {
+          const push = overlapX / 2, dir = dx === 0 ? 1 : Math.sign(dx);
+          a.x -= dir * push; a.vx = -Math.abs(a.vx) * dir;
+          b.x += dir * push; b.vx = Math.abs(b.vx) * dir;
+        } else {
+          const push = overlapY / 2, dir = dy === 0 ? 1 : Math.sign(dy);
+          a.y -= dir * push; a.vy = -Math.abs(a.vy) * dir;
+          b.y += dir * push; b.vy = Math.abs(b.vy) * dir;
+        }
+        a.x = clamp(a.x, -boundX, boundX); a.y = clamp(a.y, -boundY, boundY);
+        b.x = clamp(b.x, -boundX, boundX); b.y = clamp(b.y, -boundY, boundY);
+      }
+    }
+  }
+
+  function render(now) {
+    for (const c of cards) {
+      c.el.style.transform = 'translate(calc(-50% + ' + c.x.toFixed(1) + 'px), calc(-50% + ' + c.y.toFixed(1) + 'px))';
+    }
+    const sec = Math.floor(now / 1000);
+    if (sec !== lastSecond) {
+      lastSecond = sec;
+      const date = new Date(now);
+      for (const c of cards) {
+        c.timeEl.textContent = new Intl.DateTimeFormat('en-US', {
+          timeZone: c.tz.id, hour: '2-digit', minute: '2-digit',
+          ...(secondsEl.checked ? { second: '2-digit' } : {}), hour12: !is24
+        }).format(date);
+        c.metaEl.innerHTML = (dateEl.checked
+          ? '<div>' + new Intl.DateTimeFormat('en-US', {
+              timeZone: c.tz.id, weekday: 'short', month: 'short', day: 'numeric'
+            }).format(date) + '</div>'
+          : '') + '<div>' + c.tz.id + ' · ' + c.tz.region + '</div>';
+      }
+    }
+  }
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - prev) / 1000, 0.5);
+    prev = now;
+    if (playing) step(dt);
+    render(now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  playBtn.addEventListener('click', () => {
+    playing = !playing;
+    playBtn.setAttribute('aria-pressed', String(playing));
+    playBtn.textContent = playing ? 'Pause drift' : 'Play drift';
+  });
+  formatBtn.addEventListener('click', () => {
+    is24 = !is24;
+    formatBtn.setAttribute('aria-pressed', String(is24));
+    formatBtn.textContent = is24 ? '12-hour' : '24-hour';
+    lastSecond = -1;
+  });
+  secondsEl.addEventListener('change', () => { lastSecond = -1; });
+  dateEl.addEventListener('change', () => { lastSecond = -1; });
+  brightnessEl.addEventListener('input', () => {
+    dim.style.opacity = String(1 - brightnessEl.value / 100);
+  });
+  dim.style.opacity = String(1 - brightnessEl.value / 100);
+
+  // Screenshot lightbox
+  const shots = [...document.querySelectorAll('#shots .shot')];
+  const box = document.getElementById('lightbox');
+  const boxImg = document.getElementById('lightboxImg');
+  const boxCaption = document.getElementById('lightboxCaption');
+  let current = 0;
+  function show(i) {
+    current = (i + shots.length) % shots.length;
+    const img = shots[current].querySelector('img');
+    boxImg.src = img.src;
+    boxImg.alt = img.alt;
+    boxCaption.textContent = shots[current].dataset.caption + ' (' + (current + 1) + '/' + shots.length + ')';
+    if (!box.open) box.showModal();
+  }
+  shots.forEach((s, i) => s.addEventListener('click', () => show(i)));
+  document.getElementById('closeBox').addEventListener('click', () => box.close());
+  box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+  document.addEventListener('keydown', (e) => {
+    if (!box.open) return;
+    if (e.key === 'ArrowRight') show(current + 1);
+    if (e.key === 'ArrowLeft') show(current - 1);
+  });
+})();
+</script>
+</body>
+</html>
