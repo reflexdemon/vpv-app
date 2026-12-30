@@ -637,10 +637,10 @@
 (() => {
   const SITE_URL = location.origin + location.pathname;
   const BETA_URL = SITE_URL + "#beta";
-  const INTRO = "🌙✨ Turn your phone into a calm multi-timezone night clock! Gentle drift, OLED-friendly, no ads or tracking 📵";
-  const BODY = INTRO + "\n\nSee the features 👉 " + SITE_URL + "\nWant early access? Join the closed beta 💚 👉 " + BETA_URL;
+  const INTRO = "📱 Hey Android users! Would you like to beta-test my new app? 🌙✨\n\nRelax Clock Dreamer upgrades your phone or tablet's screensaver to show global time while charging ⚡ No ads, no trackers, no internet permission 📵 Plus per-clock color customization 🎨\n\nI'd love your thoughts!";
+  const BODY = INTRO + "\n\nSee the features 👉 " + SITE_URL + "\nWant in? Sign up with your Google Play email 💚 👉 " + BETA_URL;
   const FULL = BODY;
-  const SUBJECT = "🌙 A calmer night clock for your phone";
+  const SUBJECT = "🌙 Beta-test Relax Clock Dreamer — no ads, no trackers";
 
   const preview = document.getElementById("sharePreview");
   const statusEl = document.getElementById("shareStatus");
@@ -650,7 +650,7 @@
   siteLink.href = SITE_URL;
   siteLink.textContent = SITE_URL;
   preview.append(siteLink);
-  preview.append(document.createTextNode("\nWant early access? Join the closed beta 💚 👉 "));
+  preview.append(document.createTextNode("\nWant in? Sign up with your Google Play email 💚 👉 "));
   const betaLink = document.createElement("a");
   betaLink.href = BETA_URL;
   betaLink.textContent = BETA_URL;
@@ -660,7 +660,7 @@
 
   const enc = encodeURIComponent;
   document.getElementById("shareWhatsapp").href = "https://wa.me/?text=" + enc(FULL);
-  document.getElementById("shareFacebook").href = "https://www.facebook.com/sharer/sharer.php?u=" + enc(SITE_URL) + "&quote=" + enc(INTRO + "\n\nSee the features, then join the closed beta 💚");
+  document.getElementById("shareFacebook").href = "https://www.facebook.com/sharer/sharer.php?u=" + enc(SITE_URL) + "&quote=" + enc(INTRO + "\n\nSee the features, then sign up with your Google Play email 💚");
   document.getElementById("shareSms").href = "sms:" + (/iP(hone|ad|od)/.test(navigator.userAgent) ? "&" : "?") + "body=" + enc(FULL);
   document.getElementById("shareEmail").href = "mailto:?subject=" + enc(SUBJECT) + "&body=" + enc(FULL);
   document.getElementById("shareX").href = "https://twitter.com/intent/tweet?text=" + enc(FULL);
@@ -704,7 +704,7 @@
   if (navigator.share) {
     nativeBtn.addEventListener("click", async () => {
       try {
-        await navigator.share({ title: "Relax Clock Dreamer — calm multi-timezone night clock", text: FULL });
+        await navigator.share({ title: "🌙 Relax Clock Dreamer — calm multi-timezone night clock", text: FULL });
       } catch (err) {
         if (err.name !== "AbortError") status("Share didn't open — try one of the buttons below.");
       }
