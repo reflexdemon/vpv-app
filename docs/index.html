@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Relax Clock Dreamer — a calm, offline multi-timezone ambient clock and OLED-friendly Android screensaver.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="🌙 Relax Clock Dreamer — calm multi-timezone night clock">
+<meta property="og:description" content="Gentle drift, OLED-friendly, no ads or tracking. Explore the features and join the closed beta if you like it!">
+<meta property="og:image" content="app-icon.png">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#09090d">
 <title>Relax Clock Dreamer — Ambient Multi-Timezone Screensaver</title>
 <link rel="icon" href="app-icon.png">
@@ -187,6 +192,24 @@
   .beta-status.ok { color: var(--green); }
   .beta-status.err { color: #ff8a80; }
 
+  .share-card {
+    padding: 26px 28px; border-radius: 18px; background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .share-preview {
+    margin: 0; padding: 16px 18px; border-radius: 12px;
+    background: #0c0c12; border: 1px solid var(--line);
+    color: var(--text); font-size: .96rem; line-height: 1.55;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .share-preview a { color: var(--green); }
+  .share-grid {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px;
+  }
+  .share-grid .btn { font-size: .89rem; padding: 10px 16px; }
+  .share-status { margin: 12px 0 0; font-size: .9rem; min-height: 1.4em; color: var(--green); }
+  .share-note { margin: 6px 0 0; font-size: .84rem; color: var(--muted); }
+
   .privacy-note {
     display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
     padding: 24px 26px; border-radius: 16px; background: var(--surface);
@@ -228,6 +251,7 @@
       <a href="#screenshots">Screenshots</a>
       <a href="#setup">Setup</a>
       <a href="#beta">Pre-release</a>
+      <a href="#share">Share</a>
       <a href="#privacy">Privacy</a>
     </nav>
   </div>
@@ -326,6 +350,28 @@
         </form>
         <p class="beta-hint" id="betaHint">Google Play account email only · used solely for tester invitations · no marketing emails.</p>
         <p class="beta-status" id="betaStatus" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="share">
+    <div class="wrap">
+      <h2>Share with friends 💌</h2>
+      <p class="section-note">Know someone who'd love a calmer nightstand clock? Send them this message — the first link shows the features, the second takes them to beta sign-up.</p>
+      <div class="share-card">
+        <p class="share-preview" id="sharePreview"></p>
+        <div class="share-grid" id="shareGrid">
+          <button type="button" class="btn primary" id="nativeShareBtn">📤 Share…</button>
+          <a class="btn" id="shareWhatsapp" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+          <a class="btn" id="shareFacebook" target="_blank" rel="noopener noreferrer">👥 Facebook</a>
+          <button type="button" class="btn" id="shareInstagram">📸 Instagram</button>
+          <a class="btn" id="shareSms">💬 Text / SMS</a>
+          <a class="btn" id="shareEmail">✉️ Email</a>
+          <a class="btn" id="shareX" target="_blank" rel="noopener noreferrer">𝕏 Post</a>
+          <button type="button" class="btn" id="copyShareBtn">📋 Copy message</button>
+        </div>
+        <p class="share-note">WhatsApp opens your chat or group list · Instagram has no direct web share, so we copy the message for a Story or DM 📲</p>
+        <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
       </div>
     </div>
   </section>
@@ -584,6 +630,91 @@
       submitBtn.disabled = false;
     }
   });
+})();
+</script>
+
+<script>
+(() => {
+  const SITE_URL = location.origin + location.pathname;
+  const BETA_URL = SITE_URL + "#beta";
+  const INTRO = "🌙✨ Turn your phone into a calm multi-timezone night clock! Gentle drift, OLED-friendly, no ads or tracking 📵";
+  const BODY = INTRO + "\n\nSee the features 👉 " + SITE_URL + "\nWant early access? Join the closed beta 💚 👉 " + BETA_URL;
+  const FULL = BODY;
+  const SUBJECT = "🌙 A calmer night clock for your phone";
+
+  const preview = document.getElementById("sharePreview");
+  const statusEl = document.getElementById("shareStatus");
+  preview.innerHTML = "";
+  preview.append(document.createTextNode(INTRO + "\n\nSee the features 👉 "));
+  const siteLink = document.createElement("a");
+  siteLink.href = SITE_URL;
+  siteLink.textContent = SITE_URL;
+  preview.append(siteLink);
+  preview.append(document.createTextNode("\nWant early access? Join the closed beta 💚 👉 "));
+  const betaLink = document.createElement("a");
+  betaLink.href = BETA_URL;
+  betaLink.textContent = BETA_URL;
+  preview.append(betaLink);
+
+  function status(text) { statusEl.textContent = text; }
+
+  const enc = encodeURIComponent;
+  document.getElementById("shareWhatsapp").href = "https://wa.me/?text=" + enc(FULL);
+  document.getElementById("shareFacebook").href = "https://www.facebook.com/sharer/sharer.php?u=" + enc(SITE_URL) + "&quote=" + enc(INTRO + "\n\nSee the features, then join the closed beta 💚");
+  document.getElementById("shareSms").href = "sms:" + (/iP(hone|ad|od)/.test(navigator.userAgent) ? "&" : "?") + "body=" + enc(FULL);
+  document.getElementById("shareEmail").href = "mailto:?subject=" + enc(SUBJECT) + "&body=" + enc(FULL);
+  document.getElementById("shareX").href = "https://twitter.com/intent/tweet?text=" + enc(FULL);
+
+  function selectPreview() {
+    const range = document.createRange();
+    range.selectNodeContents(preview);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(FULL);
+      return true;
+    } catch (err) {
+      const ta = document.createElement("textarea");
+      ta.value = FULL;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.append(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (_) {}
+      ta.remove();
+      if (!ok) selectPreview();
+      return ok;
+    }
+  }
+
+  document.getElementById("copyShareBtn").addEventListener("click", async () => {
+    status(await copyMessage() ? "Message copied — paste it anywhere! ✅" : "Message selected above — press ⌘C / Ctrl+C to copy it.");
+  });
+  document.getElementById("shareInstagram").addEventListener("click", async () => {
+    status(await copyMessage() ? "Copied! Paste into an Instagram Story or DM 📲" : "Message selected above — copy it into an Instagram Story or DM 📲");
+  });
+
+  const nativeBtn = document.getElementById("nativeShareBtn");
+  if (navigator.share) {
+    nativeBtn.addEventListener("click", async () => {
+      try {
+        await navigator.share({ title: "Relax Clock Dreamer — calm multi-timezone night clock", text: FULL });
+      } catch (err) {
+        if (err.name !== "AbortError") status("Share didn't open — try one of the buttons below.");
+      }
+    });
+  } else {
+    nativeBtn.textContent = "📤 More options";
+    nativeBtn.addEventListener("click", async () => {
+      status(await copyMessage() ? "Message copied — paste it in any app! ✅" : "Select the message above to copy it.");
+    });
+  }
 })();
 </script>
 </body>
