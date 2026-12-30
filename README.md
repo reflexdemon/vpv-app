@@ -14,8 +14,10 @@ In GitHub, set **Settings → Pages → Build and deployment → Deploy from a b
 
 ## Pre-release tester signup
 
-The form on the site writes to the `prerelease_testers` collection in Firebase project `clock-weather-ambient-32822` (document ID = lowercase email, fields `email` and server `createdAt`). `firestore.rules` allows only validated creates; no reads, updates, or deletes. To update rules:
+The form posts to the `submitTesterSignup` HTTPS Cloud Function (`functions/index.js`), which validates the email, checks the origin and rate limit, and writes to `prerelease_testers` in Firebase project `clock-weather-ambient-32822` via the Admin SDK (document ID = lowercase email, fields `email` and server `createdAt`). No Firebase API key or credentials are in the site; `firestore.rules` denies all client access.
+
+Requires Firebase Blaze billing to deploy the function:
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:rules --project clock-weather-ambient-32822
+npx -y firebase-tools@latest deploy --only firestore:rules,functions --project clock-weather-ambient-32822
 ```
