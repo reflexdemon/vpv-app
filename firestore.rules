@@ -1,49 +1,12 @@
 rules_version = '2';
 
-// ===============================================================
-// Assumed Data Model
-// ===============================================================
-//
-// Collection: prerelease_testers
-// Document ID: lowercase email address (one document per address)
-// Fields:
-//   - email: string (required, valid email, <= 254 chars, matches document ID)
-//   - createdAt: timestamp (required, server time, immutable)
-//
-// Access: unauthenticated create-only for the public website signup form.
-// No reads, updates, or deletes are permitted for clients.
-// ===============================================================
-
+// All client access is denied. Pre-release signups are written by the
+// submitTesterSignup Cloud Function using the Firebase Admin SDK, which
+// bypasses Security Rules and validates the email server-side.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default deny for every path in the database.
     match /{document=**} {
       allow read, write: if false;
     }
-
-    match /prerelease_testers/{emailDocId} {
-      allow create: if isValidSignup(emailDocId)
-                    && !exists(/databases/$(database)/documents/prerelease_testers/$(emailDocId));
-    }
   }
-}
-
-// ===============================================================
-// Helper Functions
-// ===============================================================
-
-function isValidEmail(email) {
-  return email is string
-    && email.size() >= 3
-    && email.size() <= 254
-    && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
-}
-
-function isValidSignup(emailDocId) {
-  let data = request.resource.data;
-  return data.keys().hasOnly(['email', 'createdAt'])
-    && data.keys().hasAll(['email', 'createdAt'])
-    && isValidEmail(data.email)
-    && data.email == emailDocId
-    && data.createdAt == request.time;
 }
