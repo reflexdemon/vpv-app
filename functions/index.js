@@ -1,8 +1,9 @@
 const { onRequest } = require("firebase-functions/v2/https");
 const { logger } = require("firebase-functions");
-const admin = require("firebase-admin");
+const { initializeApp } = require("firebase-admin");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 
-admin.initializeApp();
+const db = getFirestore(initializeApp());
 
 // Only the published GitHub Pages site (and local test server) may call this endpoint.
 const ALLOWED_ORIGINS = new Set([
@@ -70,9 +71,9 @@ exports.submitTesterSignup = onRequest(
     try {
       // Admin SDK bypasses Security Rules; rules remain deny-all for browser clients.
       // .create() fails with ALREADY_EXISTS instead of overwriting an existing signup.
-      await admin.firestore().collection("prerelease_testers").doc(email).create({
+      await db.collection("prerelease_testers").doc(email).create({
         email,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
       });
       res.status(200).json({ ok: true });
     } catch (err) {
