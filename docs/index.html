@@ -538,16 +538,11 @@
 })();
 </script>
 
-<script type="module">
-  // Public Firebase Web app config. Access is controlled by firestore.rules:
-  // create-only on prerelease_testers/{email}, with strict email validation.
-  const firebaseConfig = {
-    apiKey: "AIzaSyAZgdxT4_0AafD_mGy9vPyy6YXQ9EYLdGo",
-    authDomain: "clock-weather-ambient-32822.firebaseapp.com",
-    projectId: "clock-weather-ambient-32822",
-    appId: "1:18045781616:web:54f9f6e21762cec85f56b5"
-  };
-  const SDK = "https://www.gstatic.com/firebasejs/13.5.1";
+<script>
+(() => {
+  // No Firebase credentials in client code: the Cloud Function writes to Firestore
+  // with the Admin SDK and validates the email server-side.
+  const SIGNUP_URL = "https://us-central1-clock-weather-ambient-32822.cloudfunctions.net/submitTesterSignup";
   const form = document.getElementById("betaForm");
   const input = document.getElementById("betaEmail");
   const submitBtn = document.getElementById("betaSubmit");
@@ -559,20 +554,6 @@
     statusEl.className = "beta-status" + (kind ? " " + kind : "");
   }
 
-  let firebase = null;
-  try {
-    const [appMod, fsMod] = await Promise.all([
-      import(SDK + "/firebase-app.js"),
-      import(SDK + "/firebase-firestore.js")
-    ]);
-    firebase = {
-      ...fsMod,
-      db: fsMod.getFirestore(appMod.initializeApp(firebaseConfig))
-    };
-  } catch (err) {
-    console.error("Firebase SDK failed to load:", err);
-  }
-
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const email = input.value.trim().toLowerCase();
@@ -581,28 +562,29 @@
       input.focus();
       return;
     }
-    if (!firebase) {
-      status("Sign-up is temporarily unavailable. Please try again later.", "err");
-      return;
-    }
     submitBtn.disabled = true;
     status("Signing you up…", "");
     try {
-      await firebase.setDoc(
-        firebase.doc(firebase.db, "prerelease_testers", email),
-        { email, createdAt: firebase.serverTimestamp() }
-      );
-      status("You're on the list! Watch for a Google Play closed-test invitation.", "ok");
-      form.reset();
+      const res = await fetch(SIGNUP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        status("You're on the list! Watch for a Google Play closed-test invitation.", "ok");
+        form.reset();
+      } else {
+        status(data.error || "Something went wrong. Please try again later.", "err");
+      }
     } catch (err) {
       console.error("Tester signup failed:", err);
-      status(err.code === "permission-denied"
-        ? "We couldn't add this address — it may already be signed up."
-        : "Something went wrong. Please try again later.", "err");
+      status("Sign-up is temporarily unavailable. Please try again later.", "err");
     } finally {
       submitBtn.disabled = false;
     }
   });
+})();
 </script>
 </body>
 </html>
